@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MentorMeet{% endblock %} - MentorMeet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">🎓 MentorMeet</div>
+    <nav>
+      {% if current_user.role == 'STUDENT' %}{% include '_nav_student.html' %}
+      {% elif current_user.role == 'LECTURER' %}{% include '_nav_lecturer.html' %}
+      {% elif current_user.role == 'ADMIN' %}{% include '_nav_admin.html' %}{% endif %}
+    </nav>
+    <div class="userbox">
+      <div class="who">
+        <div class="avatar">{{ current_user.name[0] }}</div>
+        <div><span class="name">{{ current_user.name }}</span><small>{{ current_user.role|lower }}</small></div>
+      </div>
+      <a class="link" href="{{ url_for('auth.change_password') }}">Change password</a>
+      <a class="btn ghost" style="width:100%;text-align:center" href="{{ url_for('auth.logout') }}">Logout</a>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <span>{{ current_user.role|capitalize }} workspace</span>
+      {% block topbar_right %}{% endblock %}
+    </div>
+    <div class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+</body>
+</html>

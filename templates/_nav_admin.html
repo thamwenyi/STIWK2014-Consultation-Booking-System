@@ -1,0 +1,2 @@
+{% set ep = request.endpoint or '' %}
+<a href="{{ url_for('admin.users') }}" class="{{ 'active' if ep.startswith('admin.') }}">User accounts</a>

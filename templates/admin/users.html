@@ -1,0 +1,31 @@
+{% extends 'base.html' %}{% block title %}User accounts{% endblock %}
+{% block content %}
+<h1>User accounts</h1><p class="sub">Create, edit and deactivate accounts. There is no self-registration.</p>
+<div class="filters">
+  <form method="get" class="filters" style="margin:0">
+    <div><label>Role</label>
+      <select name="role" onchange="this.form.submit()">
+        <option value="">All roles</option>
+        {% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == role }}>{{ r|capitalize }}</option>{% endfor %}
+      </select></div>
+  </form>
+  <a class="btn" href="{{ url_for('admin.create_user') }}">+ New account</a>
+</div>
+<div class="card table-wrap">
+<table>
+  <tr><th>Name</th><th>Email</th><th>Role</th><th>Matric / Staff no.</th><th>Status</th><th>Actions</th></tr>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ u.role|capitalize }}</td>
+    <td>{{ u.matric_no or u.staff_no or '-' }}</td>
+    <td><span class="badge {{ 'b-APPROVED' if u.is_active else 'b-CANCELLED' }}">{{ 'Active' if u.is_active else 'Deactivated' }}</span></td>
+    <td class="actions">
+      <a class="btn sm ghost" href="{{ url_for('admin.edit_user', user_id=u.user_id) }}">Edit</a>
+      <form class="inline" method="post" action="{{ url_for('admin.toggle_user', user_id=u.user_id) }}">
+        <button class="btn sm {{ 'danger' if u.is_active else 'ok' }}" type="submit">{{ 'Deactivate' if u.is_active else 'Activate' }}</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% endblock %}
