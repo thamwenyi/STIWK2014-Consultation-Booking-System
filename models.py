@@ -1,0 +1,69 @@
+"""Database models (see the ER diagram in D2)."""
+from datetime import datetime
+
+from extensions import db
+
+# Roles
+STUDENT = "STUDENT"
+LECTURER = "LECTURER"
+ADMIN = "ADMIN"
+
+# Request statuses
+PENDING = "PENDING"
+APPROVED = "APPROVED"
+REJECTED = "REJECTED"
+CANCELLED = "CANCELLED"
+
+
+class User(db.Model):
+    __tablename__ = "users"
+    user_id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    role = db.Column(db.String(20), nullable=False)
+    matric_no = db.Column(db.String(20), unique=True)   # students only
+    staff_no = db.Column(db.String(20), unique=True)    # lecturers only
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+    @property
+    def login_id(self):
+        return self.matric_no or self.staff_no or self.email
+
+
+class ConsultationSlot(db.Model):
+    __tablename__ = "consultation_slots"
+    slot_id = db.Column(db.Integer, primary_key=True)
+    lecturer_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), nullable=False)
+    slot_date = db.Column(db.Date, nullable=False)
+    start_time = db.Column(db.Time, nullable=False)
+    end_time = db.Column(db.Time, nullable=False)
+    location = db.Column(db.String(120), nullable=False)
+    is_booked = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+    lecturer = db.relationship("User", foreign_keys=[lecturer_id])
+
+    @property
+    def start_dt(self):
+        return datetime.combine(self.slot_date, self.start_time)
+
+    @property
+    def end_dt(self):
+        return datetime.combine(self.slot_date, self.end_time)
+
+
+class ConsultationRequest(db.Model):
+    __tablename__ = "consultation_requests"
+    request_id = db.Column(db.Integer, primary_key=True)
+    slot_id = db.Column(db.Integer, db.ForeignKey("consultation_slots.slot_id"), nullable=False)
+    student_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), nullable=False)
+    purpose = db.Column(db.String(255), nullable=False)
+    status = db.Column(db.String(20), nullable=False, default=PENDING)
+    reject_reason = db.Column(db.String(255))
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.now, onupdate=datetime.now)
+
+    slot = db.relationship("ConsultationSlot", backref="requests")
+    student = db.relationship("User", foreign_keys=[student_id])

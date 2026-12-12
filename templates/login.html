@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login - MentorMeet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="login-wrap">
+  <form class="login-card" method="post" novalidate>
+    <h1>🎓 MentorMeet</h1>
+    <p class="sub">Student Consultation Booking System</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+    {% endwith %}
+    <label for="login_id">User ID / Email</label>
+    <input id="login_id" name="login_id" value="{{ login_id }}" autofocus placeholder="Matric no., staff no. or email">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" placeholder="Your password">
+    <button class="btn" type="submit">Login</button>
+  </form>
+</div>
+</body>
+</html>

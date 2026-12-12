@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% block title %}{{ 'Edit' if user else 'New' }} account{% endblock %}
+{% block content %}
+{% set v = form or {} %}
+<h1>{{ 'Edit account' if user else 'New account' }}</h1><p class="sub">Matric number is for students, staff number for lecturers.</p>
+<form class="card form-card" method="post">
+  <label>Full name</label><input name="name" value="{{ v.get('name', user.name if user else '') }}" required>
+  <label>Email</label><input name="email" type="email" value="{{ v.get('email', user.email if user else '') }}" required>
+  <label>Role</label>
+  <select name="role">
+    {% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == v.get('role', user.role if user else 'STUDENT') }}>{{ r|capitalize }}</option>{% endfor %}
+  </select>
+  <label>Matric number (students)</label><input name="matric_no" value="{{ v.get('matric_no') or (user.matric_no if user else '') or '' }}">
+  <label>Staff number (lecturers)</label><input name="staff_no" value="{{ v.get('staff_no') or (user.staff_no if user else '') or '' }}">
+  <label>{{ 'New password (leave blank to keep)' if user else 'Password' }}</label>
+  <input name="password" type="password" {{ '' if user else 'required' }}>
+  <p><button class="btn" type="submit">Save</button> <a class="btn ghost" href="{{ url_for('admin.users') }}">Cancel</a></p>
+</form>
+{% endblock %}
