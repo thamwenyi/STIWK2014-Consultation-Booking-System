@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% block title %}My requests{% endblock %}
+{% block content %}
+<h1>My requests</h1><p class="sub">Your consultation requests and their status.</p>
+<div class="card table-wrap">
+<table>
+  <tr><th>Date / Time</th><th>Lecturer</th><th>Location</th><th>Purpose</th><th>Status</th><th></th></tr>
+  {% for r in requests %}
+  <tr>
+    <td>{{ r.slot.slot_date.strftime('%d %b %Y') }}<br>{{ r.slot.start_time.strftime('%H:%M') }} - {{ r.slot.end_time.strftime('%H:%M') }}</td>
+    <td>{{ r.slot.lecturer.name }}</td>
+    <td>{{ r.slot.location }}</td>
+    <td>{{ r.purpose }}{% if r.reject_reason %}<div class="note-box">Reason: {{ r.reject_reason }}</div>{% endif %}</td>
+    <td><span class="badge b-{{ r.status }}">{{ r.status|capitalize }}</span></td>
+    <td>
+      {% if r.status in ('PENDING', 'APPROVED') %}
+      <form class="inline" method="post" action="{{ url_for('student.cancel', request_id=r.request_id) }}">
+        <button class="btn sm danger" type="submit">Cancel</button>
+      </form>{% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="muted">You have no requests yet.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}
