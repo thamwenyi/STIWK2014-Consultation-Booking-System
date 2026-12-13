@@ -1,8 +1,10 @@
 """Lecturer pages."""
-from flask import Blueprint, render_template
+from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
 from auth_utils import role_required
-from models import LECTURER
+from models import LECTURER, ConsultationSlot
+import services
+from services import ServiceError
 
 lecturer_bp = Blueprint("lecturer", __name__)
 
@@ -11,3 +13,59 @@ lecturer_bp = Blueprint("lecturer", __name__)
 @role_required(LECTURER)
 def dashboard():
     return render_template("lecturer/dashboard.html")
+
+
+# --------------------------------------------------------------- slots ----
+@lecturer_bp.route("/slots")
+@role_required(LECTURER)
+def slots():
+    """SCBS_02_06: all of my slots with Available / Booked."""
+    my_slots = (ConsultationSlot.query.filter_by(lecturer_id=g.user.user_id)
+                .order_by(ConsultationSlot.slot_date, ConsultationSlot.start_time).all())
+    return render_template("lecturer/slots.html", slots=my_slots)
+
+
+@lecturer_bp.route("/slots/new", methods=["GET", "POST"])
+@role_required(LECTURER)
+def create_slot():
+    form = {}
+    if request.method == "POST":
+        form = request.form
+        try:
+            services.create_slot(g.user.user_id, request.form)
+            flash("Consultation slot created.", "success")
+            return redirect(url_for("lecturer.slots"))
+        except ServiceError as e:
+            flash(str(e), "error")
+    return render_template("lecturer/slot_form.html", slot=None, form=form)
+
+
+@lecturer_bp.route("/slots/<int:slot_id>/edit", methods=["GET", "POST"])
+@role_required(LECTURER)
+def edit_slot(slot_id):
+    try:
+        slot = services.get_own_slot(slot_id, g.user.user_id)
+    except ServiceError as e:
+        flash(str(e), "error")
+        return redirect(url_for("lecturer.slots"))
+    form = {}
+    if request.method == "POST":
+        form = request.form
+        try:
+            services.update_slot(slot_id, g.user.user_id, request.form)
+            flash("Slot updated.", "success")
+            return redirect(url_for("lecturer.slots"))
+        except ServiceError as e:
+            flash(str(e), "error")
+    return render_template("lecturer/slot_form.html", slot=slot, form=form)
+
+
+@lecturer_bp.route("/slots/<int:slot_id>/delete", methods=["POST"])
+@role_required(LECTURER)
+def delete_slot(slot_id):
+    try:
+        services.delete_slot(slot_id, g.user.user_id)
+        flash("Slot deleted.", "success")
+    except ServiceError as e:
+        flash(str(e), "error")
+    return redirect(url_for("lecturer.slots"))

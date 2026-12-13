@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block title %}{{ 'Edit' if slot else 'Create' }} slot{% endblock %}
+{% block content %}
+<h1>{{ 'Edit slot' if slot else 'Create consultation slot' }}</h1><p class="sub">Slots must be in the future and must not overlap your other slots.</p>
+<form class="card form-card" method="post">
+  <label>Date</label>
+  <input type="date" name="slot_date" value="{{ form.get('slot_date') or (slot.slot_date.isoformat() if slot else '') }}" required>
+  <label>Start time</label>
+  <input type="time" name="start_time" value="{{ form.get('start_time') or (slot.start_time.strftime('%H:%M') if slot else '') }}" required>
+  <label>End time</label>
+  <input type="time" name="end_time" value="{{ form.get('end_time') or (slot.end_time.strftime('%H:%M') if slot else '') }}" required>
+  <label>Location (room / office)</label>
+  <input name="location" value="{{ form.get('location') or (slot.location if slot else '') }}" placeholder="e.g. Room B2-05">
+  <p><button class="btn" type="submit">Save slot</button> <a class="btn ghost" href="{{ url_for('lecturer.slots') }}">Cancel</a></p>
+</form>
+{% endblock %}

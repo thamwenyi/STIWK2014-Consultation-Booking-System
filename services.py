@@ -1,0 +1,74 @@
+"""Business logic. Routes call these functions; they hold the rules."""
+from datetime import datetime
+
+from extensions import db
+from models import ConsultationSlot
+
+
+class ServiceError(Exception):
+    """A rule was broken. The message is safe to show to the user."""
+
+
+# ---------------------------------------------------------------- slots ----
+def parse_slot_form(form):
+    """Turn the HTML form values into Python objects, or raise ServiceError."""
+    try:
+        slot_date = datetime.strptime(form.get("slot_date", ""), "%Y-%m-%d").date()
+        start = datetime.strptime(form.get("start_time", ""), "%H:%M").time()
+        end = datetime.strptime(form.get("end_time", ""), "%H:%M").time()
+    except ValueError:
+        raise ServiceError("Please enter a valid date, start time and end time.")
+    location = form.get("location", "").strip()
+    return {"slot_date": slot_date, "start_time": start, "end_time": end, "location": location}
+
+
+def validate_slot(lecturer_id, data, exclude_slot_id=None):
+    """SCBS_02_02, 02_04, 02_05."""
+    if not data["location"]:
+        raise ServiceError("Please enter the location (room or office).")
+    if data["end_time"] <= data["start_time"]:
+        raise ServiceError("The end time must be after the start time.")
+    if datetime.combine(data["slot_date"], data["start_time"]) <= datetime.now():
+        raise ServiceError("A slot cannot be in the past.")
+    others = ConsultationSlot.query.filter_by(lecturer_id=lecturer_id, slot_date=data["slot_date"])
+    if exclude_slot_id:
+        others = others.filter(ConsultationSlot.slot_id != exclude_slot_id)
+    for other in others:
+        if data["start_time"] < other.end_time and data["end_time"] > other.start_time:
+            raise ServiceError("This slot overlaps with another one of your slots.")
+
+
+def create_slot(lecturer_id, form):
+    data = parse_slot_form(form)
+    validate_slot(lecturer_id, data)
+    slot = ConsultationSlot(lecturer_id=lecturer_id, **data)
+    db.session.add(slot)
+    db.session.commit()
+    return slot
+
+
+def get_own_slot(slot_id, lecturer_id):
+    slot = db.session.get(ConsultationSlot, slot_id)
+    if slot is None or slot.lecturer_id != lecturer_id:
+        raise ServiceError("Slot not found.")
+    return slot
+
+
+def update_slot(slot_id, lecturer_id, form):
+    slot = get_own_slot(slot_id, lecturer_id)
+    if slot.is_booked:
+        raise ServiceError("A booked slot cannot be edited.")
+    data = parse_slot_form(form)
+    validate_slot(lecturer_id, data, exclude_slot_id=slot.slot_id)
+    for key, value in data.items():
+        setattr(slot, key, value)
+    db.session.commit()
+    return slot
+
+
+def delete_slot(slot_id, lecturer_id):
+    slot = get_own_slot(slot_id, lecturer_id)
+    if slot.is_booked:
+        raise ServiceError("A booked slot cannot be deleted.")
+    db.session.delete(slot)
+    db.session.commit()

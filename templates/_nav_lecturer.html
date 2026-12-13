@@ -1,2 +1,3 @@
 {% set ep = request.endpoint or '' %}
 <a href="{{ url_for('lecturer.dashboard') }}" class="{{ 'active' if ep == 'lecturer.dashboard' }}">Dashboard</a>
+<a href="{{ url_for('lecturer.slots') }}" class="{{ 'active' if ep in ('lecturer.slots','lecturer.create_slot','lecturer.edit_slot') }}">My Slots</a>

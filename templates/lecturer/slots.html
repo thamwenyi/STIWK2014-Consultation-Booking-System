@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block title %}My slots{% endblock %}
+{% block content %}
+<h1>My consultation slots</h1><p class="sub">Slots you have published for students.</p>
+<p><a class="btn" href="{{ url_for('lecturer.create_slot') }}">+ Create slot</a></p>
+<div class="card table-wrap">
+<table>
+  <tr><th>Date</th><th>Time</th><th>Location</th><th>Status</th><th>Actions</th></tr>
+  {% for s in slots %}
+  <tr>
+    <td>{{ s.slot_date.strftime('%a %d %b %Y') }}</td>
+    <td>{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</td>
+    <td>{{ s.location }}</td>
+    <td><span class="badge b-{{ 'BOOKED' if s.is_booked else 'AVAILABLE' }}">{{ 'Booked' if s.is_booked else 'Available' }}</span></td>
+    <td class="actions">
+      {% if not s.is_booked %}
+        <a class="btn sm ghost" href="{{ url_for('lecturer.edit_slot', slot_id=s.slot_id) }}">Edit</a>
+        <form class="inline" method="post" action="{{ url_for('lecturer.delete_slot', slot_id=s.slot_id) }}" onsubmit="return confirm('Delete this slot?');">
+          <button class="btn sm danger" type="submit">Delete</button>
+        </form>
+      {% else %}<span class="muted small">Locked while booked</span>{% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="muted">You have not created any slots yet.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}
