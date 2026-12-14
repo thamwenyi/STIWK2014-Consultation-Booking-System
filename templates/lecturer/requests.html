@@ -5,7 +5,7 @@
   <div><label>Status</label>
     <select name="status" onchange="this.form.submit()">
       <option value="">All</option>
-      {% for s in ['PENDING','APPROVED','REJECTED','CANCELLED'] %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ s|capitalize }}</option>{% endfor %}
+      {% for s in ['PENDING','APPROVED','COMPLETED','REJECTED','CANCELLED'] %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ s|capitalize }}</option>{% endfor %}
     </select></div>
 </form>
 <div class="card table-wrap">
@@ -25,7 +25,11 @@
         <form class="inline" method="post" action="{{ url_for('lecturer.reject', request_id=r.request_id) }}">
           <input name="reason" placeholder="Reason (optional)" maxlength="255" style="width:150px;padding:6px 8px">
           <button class="btn sm danger" type="submit">Reject</button></form>
-      </div>{% endif %}
+      </div>
+      {% elif r.status == 'APPROVED' %}
+      <form class="inline" method="post" action="{{ url_for('lecturer.complete', request_id=r.request_id) }}">
+        <button class="btn sm" type="submit" {{ 'disabled' if r.slot.start_dt > now }} title="{{ 'Available after the consultation starts' if r.slot.start_dt > now }}">Mark completed</button>
+      </form>{% endif %}
     </td>
   </tr>
   {% else %}<tr><td colspan="6" class="muted">No requests found.</td></tr>
