@@ -1,3 +1,5 @@
+import pymysql
+pymysql.install_as_MySQLdb()
 """MentorMeet - Student Consultation Booking System (application factory)."""
 from datetime import datetime
 
@@ -60,3 +62,4 @@ def create_app(test_config=None):
 
 if __name__ == "__main__":
     create_app().run(debug=True)
+
