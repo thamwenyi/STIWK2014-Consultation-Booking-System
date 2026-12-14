@@ -100,3 +100,20 @@ def reject(request_id):
     except ServiceError as e:
         flash(str(e), "error")
     return redirect(url_for("lecturer.requests"))
+
+
+@lecturer_bp.route("/requests/<int:request_id>/complete", methods=["POST"])
+@role_required(LECTURER)
+def complete(request_id):
+    try:
+        services.complete_request(request_id, g.user.user_id)
+        flash("Consultation marked as completed.", "success")
+    except ServiceError as e:
+        flash(str(e), "error")
+    return redirect(url_for("lecturer.requests"))
+
+
+@lecturer_bp.route("/upcoming")
+@role_required(LECTURER)
+def upcoming():
+    return render_template("lecturer/upcoming.html", requests=services.upcoming_for_lecturer(g.user.user_id))
