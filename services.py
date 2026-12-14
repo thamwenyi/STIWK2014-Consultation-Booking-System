@@ -2,8 +2,8 @@
 from datetime import datetime
 
 from extensions import db
-from models import (APPROVED, CANCELLED, PENDING, REJECTED, ConsultationRequest,
-                    ConsultationSlot, User)
+from models import (ALLOWED_TRANSITIONS, APPROVED, CANCELLED, COMPLETED, PENDING,
+                    REJECTED, ConsultationRequest, ConsultationSlot, User)
 
 
 class ServiceError(Exception):
@@ -103,6 +103,20 @@ def book_slot(slot_id, student_id, purpose):
     return request_row
 
 
+def change_status(req, new_status):
+    """Modification 1: the ONE place where a request's status is changed.
+
+    It refuses any change that is not in ALLOWED_TRANSITIONS and frees the
+    slot when a request is Rejected or Cancelled. Callers commit afterwards.
+    """
+    if new_status not in ALLOWED_TRANSITIONS.get(req.status, set()):
+        raise ServiceError(
+            f"A {req.status.capitalize()} request cannot be changed to {new_status.capitalize()}.")
+    req.status = new_status
+    if new_status in (REJECTED, CANCELLED):
+        req.slot.is_booked = False
+
+
 def student_requests(student_id):
     return (ConsultationRequest.query.filter_by(student_id=student_id)
             .order_by(ConsultationRequest.created_at.desc()).all())
@@ -113,10 +127,7 @@ def cancel_request(request_id, student_id):
     req = db.session.get(ConsultationRequest, request_id)
     if req is None or req.student_id != student_id:
         raise ServiceError("Request not found.")
-    if req.status not in (PENDING, APPROVED):
-        raise ServiceError("Only Pending or Approved requests can be cancelled.")
-    req.status = CANCELLED
-    req.slot.is_booked = False
+    change_status(req, CANCELLED)
     db.session.commit()
     return req
 
@@ -141,7 +152,7 @@ def _own_request(request_id, lecturer_id):
 def approve_request(request_id, lecturer_id):
     """SCBS_05_02"""
     req = _own_request(request_id, lecturer_id)
-    req.status = APPROVED
+    change_status(req, APPROVED)
     db.session.commit()
     return req
 
@@ -149,8 +160,23 @@ def approve_request(request_id, lecturer_id):
 def reject_request(request_id, lecturer_id, reason=None):
     """SCBS_05_03: reject (optional reason) and make the slot available again."""
     req = _own_request(request_id, lecturer_id)
-    req.status = REJECTED
+    change_status(req, REJECTED)
     req.reject_reason = (reason or "").strip() or None
-    req.slot.is_booked = False
     db.session.commit()
     return req
+
+
+def complete_request(request_id, lecturer_id):
+    """SCBS_05_04: Approved -> Completed, only after the start time has passed."""
+    req = _own_request(request_id, lecturer_id)
+    if req.status == APPROVED and req.slot.start_dt > datetime.now():
+        raise ServiceError("You can only complete a consultation after its start time.")
+    change_status(req, COMPLETED)
+    db.session.commit()
+    return req
+
+
+def upcoming_for_lecturer(lecturer_id):
+    """SCBS_05_07: approved consultations that have not started, in date/time order."""
+    rows = lecturer_requests(lecturer_id, APPROVED)
+    return [r for r in rows if r.slot.start_dt > datetime.now()]
