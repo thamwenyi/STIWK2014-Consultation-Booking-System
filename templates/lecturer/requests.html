@@ -1,0 +1,34 @@
+{% extends 'base.html' %}{% block title %}Requests{% endblock %}
+{% block content %}
+<h1>Consultation requests</h1><p class="sub">Requests students have made for your slots.</p>
+<form method="get" class="filters">
+  <div><label>Status</label>
+    <select name="status" onchange="this.form.submit()">
+      <option value="">All</option>
+      {% for s in ['PENDING','APPROVED','REJECTED','CANCELLED'] %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ s|capitalize }}</option>{% endfor %}
+    </select></div>
+</form>
+<div class="card table-wrap">
+<table>
+  <tr><th>Date / Time</th><th>Student</th><th>Location</th><th>Purpose</th><th>Status</th><th>Actions</th></tr>
+  {% for r in requests %}
+  <tr>
+    <td>{{ r.slot.slot_date.strftime('%d %b %Y') }}<br>{{ r.slot.start_time.strftime('%H:%M') }} - {{ r.slot.end_time.strftime('%H:%M') }}</td>
+    <td>{{ r.student.name }}<br><span class="muted small">{{ r.student.matric_no }}</span></td>
+    <td>{{ r.slot.location }}</td>
+    <td>{{ r.purpose }}{% if r.reject_reason %}<div class="note-box">Reason: {{ r.reject_reason }}</div>{% endif %}</td>
+    <td><span class="badge b-{{ r.status }}">{{ r.status|capitalize }}</span></td>
+    <td>
+      {% if r.status == 'PENDING' %}
+      <div class="actions">
+        <form class="inline" method="post" action="{{ url_for('lecturer.approve', request_id=r.request_id) }}"><button class="btn sm ok" type="submit">Approve</button></form>
+        <form class="inline" method="post" action="{{ url_for('lecturer.reject', request_id=r.request_id) }}">
+          <input name="reason" placeholder="Reason (optional)" maxlength="255" style="width:150px;padding:6px 8px">
+          <button class="btn sm danger" type="submit">Reject</button></form>
+      </div>{% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="muted">No requests found.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}
