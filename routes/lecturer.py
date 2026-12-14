@@ -69,3 +69,34 @@ def delete_slot(slot_id):
     except ServiceError as e:
         flash(str(e), "error")
     return redirect(url_for("lecturer.slots"))
+
+
+# ------------------------------------------------------------ requests ----
+@lecturer_bp.route("/requests")
+@role_required(LECTURER)
+def requests():
+    status = request.args.get("status", "")
+    rows = services.lecturer_requests(g.user.user_id, status or None)
+    return render_template("lecturer/requests.html", requests=rows, status=status)
+
+
+@lecturer_bp.route("/requests/<int:request_id>/approve", methods=["POST"])
+@role_required(LECTURER)
+def approve(request_id):
+    try:
+        services.approve_request(request_id, g.user.user_id)
+        flash("Request approved.", "success")
+    except ServiceError as e:
+        flash(str(e), "error")
+    return redirect(url_for("lecturer.requests"))
+
+
+@lecturer_bp.route("/requests/<int:request_id>/reject", methods=["POST"])
+@role_required(LECTURER)
+def reject(request_id):
+    try:
+        services.reject_request(request_id, g.user.user_id, request.form.get("reason"))
+        flash("Request rejected.", "success")
+    except ServiceError as e:
+        flash(str(e), "error")
+    return redirect(url_for("lecturer.requests"))

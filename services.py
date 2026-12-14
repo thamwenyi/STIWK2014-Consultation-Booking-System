@@ -119,3 +119,38 @@ def cancel_request(request_id, student_id):
     req.slot.is_booked = False
     db.session.commit()
     return req
+
+
+# ---------------------------------------------------- lecturer requests ----
+def lecturer_requests(lecturer_id, status=None):
+    """SCBS_05_01: requests for my slots, optionally filtered by status."""
+    query = (ConsultationRequest.query.join(ConsultationSlot)
+             .filter(ConsultationSlot.lecturer_id == lecturer_id))
+    if status:
+        query = query.filter(ConsultationRequest.status == status)
+    return query.order_by(ConsultationSlot.slot_date, ConsultationSlot.start_time).all()
+
+
+def _own_request(request_id, lecturer_id):
+    req = db.session.get(ConsultationRequest, request_id)
+    if req is None or req.slot.lecturer_id != lecturer_id:
+        raise ServiceError("Request not found.")
+    return req
+
+
+def approve_request(request_id, lecturer_id):
+    """SCBS_05_02"""
+    req = _own_request(request_id, lecturer_id)
+    req.status = APPROVED
+    db.session.commit()
+    return req
+
+
+def reject_request(request_id, lecturer_id, reason=None):
+    """SCBS_05_03: reject (optional reason) and make the slot available again."""
+    req = _own_request(request_id, lecturer_id)
+    req.status = REJECTED
+    req.reject_reason = (reason or "").strip() or None
+    req.slot.is_booked = False
+    db.session.commit()
+    return req
