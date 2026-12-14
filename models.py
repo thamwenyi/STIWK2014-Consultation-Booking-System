@@ -13,6 +13,17 @@ PENDING = "PENDING"
 APPROVED = "APPROVED"
 REJECTED = "REJECTED"
 CANCELLED = "CANCELLED"
+COMPLETED = "COMPLETED"
+
+# Modification 1 - the only status changes the system allows (SCBS_05_05).
+# Key = current status, value = statuses it may move to.
+ALLOWED_TRANSITIONS = {
+    PENDING: {APPROVED, REJECTED, CANCELLED},
+    APPROVED: {COMPLETED, CANCELLED},
+    REJECTED: set(),
+    CANCELLED: set(),
+    COMPLETED: set(),
+}
 
 
 class User(db.Model):
