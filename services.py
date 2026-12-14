@@ -2,7 +2,8 @@
 from datetime import datetime
 
 from extensions import db
-from models import ConsultationSlot
+from models import (APPROVED, CANCELLED, PENDING, REJECTED, ConsultationRequest,
+                    ConsultationSlot, User)
 
 
 class ServiceError(Exception):
@@ -72,3 +73,49 @@ def delete_slot(slot_id, lecturer_id):
         raise ServiceError("A booked slot cannot be deleted.")
     db.session.delete(slot)
     db.session.commit()
+
+
+# ------------------------------------------------------------- booking ----
+def available_slots(lecturer_id=None, slot_date=None):
+    """SCBS_03_01 / 03_02: unbooked, future slots, optionally filtered."""
+    query = ConsultationSlot.query.filter_by(is_booked=False)
+    if lecturer_id:
+        query = query.filter_by(lecturer_id=lecturer_id)
+    if slot_date:
+        query = query.filter_by(slot_date=slot_date)
+    slots = query.order_by(ConsultationSlot.slot_date, ConsultationSlot.start_time).all()
+    return [s for s in slots if s.start_dt > datetime.now()]
+
+
+def book_slot(slot_id, student_id, purpose):
+    """SCBS_03_03 / 03_04: save a Pending request and mark the slot as booked."""
+    purpose = (purpose or "").strip()
+    if not purpose:
+        raise ServiceError("Please enter the purpose of your consultation.")
+    slot = db.session.get(ConsultationSlot, slot_id)
+    if slot is None:
+        raise ServiceError("Slot not found.")
+    request_row = ConsultationRequest(slot_id=slot.slot_id, student_id=student_id,
+                                      purpose=purpose, status=PENDING)
+    slot.is_booked = True
+    db.session.add(request_row)
+    db.session.commit()
+    return request_row
+
+
+def student_requests(student_id):
+    return (ConsultationRequest.query.filter_by(student_id=student_id)
+            .order_by(ConsultationRequest.created_at.desc()).all())
+
+
+def cancel_request(request_id, student_id):
+    """SCBS_04_03 / 04_04: cancel a request and release the slot."""
+    req = db.session.get(ConsultationRequest, request_id)
+    if req is None or req.student_id != student_id:
+        raise ServiceError("Request not found.")
+    if req.status not in (PENDING, APPROVED):
+        raise ServiceError("Only Pending or Approved requests can be cancelled.")
+    req.status = CANCELLED
+    req.slot.is_booked = False
+    db.session.commit()
+    return req

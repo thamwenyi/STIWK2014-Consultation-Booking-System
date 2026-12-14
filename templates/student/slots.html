@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% block title %}Available slots{% endblock %}
+{% block content %}
+<h1>Available slots</h1><p class="sub">Step 1 of 3 - choose a slot, then click Request.</p>
+<form method="get" class="filters">
+  <div><label>Lecturer</label>
+    <select name="lecturer_id"><option value="">All lecturers</option>
+      {% for l in lecturers %}<option value="{{ l.user_id }}" {{ 'selected' if l.user_id == lecturer_id }}>{{ l.name }}</option>{% endfor %}
+    </select></div>
+  <div><label>Date</label><input type="date" name="slot_date" value="{{ slot_date }}"></div>
+  <button class="btn" type="submit">Filter</button>
+  <a class="btn ghost" href="{{ url_for('student.slots') }}">Clear</a>
+</form>
+<div class="card table-wrap">
+<table>
+  <tr><th>Lecturer</th><th>Date</th><th>Time</th><th>Location</th><th></th></tr>
+  {% for s in slots %}
+  <tr>
+    <td>{{ s.lecturer.name }}</td>
+    <td>{{ s.slot_date.strftime('%a %d %b %Y') }}</td>
+    <td>{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</td>
+    <td>{{ s.location }}</td>
+    <td><a class="btn sm" href="{{ url_for('student.request_slot', slot_id=s.slot_id) }}">Request</a></td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="muted">No available slots match your search.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

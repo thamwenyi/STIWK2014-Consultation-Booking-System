@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Request consultation{% endblock %}
+{% block content %}
+<h1>Request a consultation</h1><p class="sub">Steps 2 and 3 of 3 - enter your purpose and confirm.</p>
+<form class="card form-card" method="post">
+  <p><strong>{{ slot.lecturer.name }}</strong><br>
+  {{ slot.slot_date.strftime('%A, %d %B %Y') }}, {{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}<br>
+  <span class="muted">{{ slot.location }}</span></p>
+  <label>Purpose / topic</label>
+  <textarea name="purpose" rows="3" maxlength="255" required placeholder="e.g. Discuss my project proposal"></textarea>
+  <p><button class="btn" type="submit">Confirm request</button> <a class="btn ghost" href="{{ url_for('student.slots') }}">Back</a></p>
+</form>
+{% endblock %}
