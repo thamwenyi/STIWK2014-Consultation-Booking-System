@@ -4,7 +4,8 @@
 <form class="card form-card" method="post">
   <p><strong>{{ slot.lecturer.name }}</strong><br>
   {{ slot.slot_date.strftime('%A, %d %B %Y') }}, {{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}<br>
-  <span class="muted">{{ slot.location }}</span></p>
+  <span class="badge b-{{ slot.consultation_type }}">{{ slot.type_label }}</span>
+  <span class="muted">{{ slot.location if slot.consultation_type == 'FACE_TO_FACE' else '' }}</span></p>
   <label>Purpose / topic</label>
   <textarea name="purpose" rows="3" maxlength="255" required placeholder="e.g. Discuss my project proposal"></textarea>
   <p><button class="btn" type="submit">Confirm request</button> <a class="btn ghost" href="{{ url_for('student.slots') }}">Back</a></p>

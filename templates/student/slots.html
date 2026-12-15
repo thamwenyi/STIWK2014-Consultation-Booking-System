@@ -12,16 +12,17 @@
 </form>
 <div class="card table-wrap">
 <table>
-  <tr><th>Lecturer</th><th>Date</th><th>Time</th><th>Location</th><th></th></tr>
+  <tr><th>Lecturer</th><th>Date</th><th>Time</th><th>Type</th><th>Location</th><th></th></tr>
   {% for s in slots %}
   <tr>
     <td>{{ s.lecturer.name }}</td>
     <td>{{ s.slot_date.strftime('%a %d %b %Y') }}</td>
     <td>{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</td>
-    <td>{{ s.location }}</td>
+    <td><span class="badge b-{{ s.consultation_type }}">{{ s.type_label }}</span></td>
+    <td>{{ s.location if s.consultation_type == 'FACE_TO_FACE' else 'Online meeting' }}</td>
     <td><a class="btn sm" href="{{ url_for('student.request_slot', slot_id=s.slot_id) }}">Request</a></td>
   </tr>
-  {% else %}<tr><td colspan="5" class="muted">No available slots match your search.</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">No available slots match your search.</td></tr>
   {% endfor %}
 </table></div>
 {% endblock %}

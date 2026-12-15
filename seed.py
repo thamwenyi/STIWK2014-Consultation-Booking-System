@@ -43,8 +43,12 @@ def seed():
         (raj, 4, time(10, 0), time(10, 30), "Room C3-01"),
     ]
     for lecturer, offset, start, end, location in rows:
+        online = lecturer is siti   # Ms. Siti Aminah teaches online in the demo data
         db.session.add(ConsultationSlot(lecturer_id=lecturer.user_id, slot_date=today + timedelta(days=offset),
-                                        start_time=start, end_time=end, location=location))
+                                        start_time=start, end_time=end,
+                                        consultation_type="ONLINE" if online else "FACE_TO_FACE",
+                                        location=None if online else location,
+                                        meeting_link="https://meet.example.com/siti-office-hours" if online else None))
     db.session.commit()
 
 

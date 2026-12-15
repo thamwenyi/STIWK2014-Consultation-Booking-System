@@ -8,8 +8,26 @@
   <input type="time" name="start_time" value="{{ form.get('start_time') or (slot.start_time.strftime('%H:%M') if slot else '') }}" required>
   <label>End time</label>
   <input type="time" name="end_time" value="{{ form.get('end_time') or (slot.end_time.strftime('%H:%M') if slot else '') }}" required>
-  <label>Location (room / office)</label>
-  <input name="location" value="{{ form.get('location') or (slot.location if slot else '') }}" placeholder="e.g. Room B2-05">
+  {% set ctype = form.get('consultation_type') or (slot.consultation_type if slot else 'FACE_TO_FACE') %}
+  <label>Consultation type</label>
+  <select name="consultation_type" id="ctype" onchange="toggleType()">
+    <option value="FACE_TO_FACE" {{ 'selected' if ctype == 'FACE_TO_FACE' }}>Face-to-Face</option>
+    <option value="ONLINE" {{ 'selected' if ctype == 'ONLINE' }}>Online</option>
+  </select>
+  <div id="f2f">
+    <label>Location (room / office)</label>
+    <input name="location" value="{{ form.get('location') or (slot.location if slot and slot.location else '') }}" placeholder="e.g. Room B2-05">
+  </div>
+  <div id="online">
+    <label>Meeting link (optional - you can add it later)</label>
+    <input name="meeting_link" value="{{ form.get('meeting_link') or (slot.meeting_link if slot and slot.meeting_link else '') }}" placeholder="https://meet.example.com/abc">
+  </div>
+  <script>
+    function toggleType(){var o=document.getElementById('ctype').value==='ONLINE';
+      document.getElementById('f2f').style.display=o?'none':'block';
+      document.getElementById('online').style.display=o?'block':'none';}
+    toggleType();
+  </script>
   <p><button class="btn" type="submit">Save slot</button> <a class="btn ghost" href="{{ url_for('lecturer.slots') }}">Cancel</a></p>
 </form>
 {% endblock %}
