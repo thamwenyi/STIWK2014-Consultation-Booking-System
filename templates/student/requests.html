@@ -13,8 +13,9 @@
     <td>{{ r.purpose }}{% if r.reject_reason %}<div class="note-box">Reason: {{ r.reject_reason }}</div>{% endif %}</td>
     <td><span class="badge b-{{ r.status }}">{{ r.status|capitalize }}</span></td>
     <td>
-      {% if r.status in ('PENDING', 'APPROVED') %}
-      <form class="inline" method="post" action="{{ url_for('student.cancel', request_id=r.request_id) }}">
+      {% if r.status in ('PENDING', 'APPROVED') and r.slot.start_dt > now %}
+      <form class="inline" method="post" action="{{ url_for('student.cancel', request_id=r.request_id) }}"
+            onsubmit="return confirm('Cancel this consultation with {{ r.slot.lecturer.name }} on {{ r.slot.slot_date.strftime('%d %b') }}? The slot will be released.');">
         <button class="btn sm danger" type="submit">Cancel</button>
       </form>{% endif %}
     </td>
