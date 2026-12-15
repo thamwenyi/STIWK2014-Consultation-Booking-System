@@ -1,0 +1,4 @@
+{# Shows the location (Face-to-Face) or the meeting link (Online) - SCBS_04_02 #}
+{% if slot.consultation_type == 'FACE_TO_FACE' %}📍 {{ slot.location }}
+{% elif slot.meeting_link %}<a href="{{ slot.meeting_link }}" target="_blank" rel="noopener">Join meeting</a>
+{% else %}<span class="muted">Meeting link not provided yet</span>{% endif %}

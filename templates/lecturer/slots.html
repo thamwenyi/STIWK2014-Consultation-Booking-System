@@ -4,12 +4,13 @@
 <p><a class="btn" href="{{ url_for('lecturer.create_slot') }}">+ Create slot</a></p>
 <div class="card table-wrap">
 <table>
-  <tr><th>Date</th><th>Time</th><th>Location</th><th>Status</th><th>Actions</th></tr>
+  <tr><th>Date</th><th>Time</th><th>Type</th><th>Location / Link</th><th>Status</th><th>Actions</th></tr>
   {% for s in slots %}
   <tr>
     <td>{{ s.slot_date.strftime('%a %d %b %Y') }}</td>
     <td>{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</td>
-    <td>{{ s.location }}</td>
+    <td><span class="badge b-{{ s.consultation_type }}">{{ s.type_label }}</span></td>
+    <td>{% with slot=s %}{% include '_where.html' %}{% endwith %}</td>
     <td><span class="badge b-{{ 'BOOKED' if s.is_booked else 'AVAILABLE' }}">{{ 'Booked' if s.is_booked else 'Available' }}</span></td>
     <td class="actions">
       {% if not s.is_booked %}
@@ -20,7 +21,7 @@
       {% else %}<span class="muted small">Locked while booked</span>{% endif %}
     </td>
   </tr>
-  {% else %}<tr><td colspan="5" class="muted">You have not created any slots yet.</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">You have not created any slots yet.</td></tr>
   {% endfor %}
 </table></div>
 {% endblock %}
