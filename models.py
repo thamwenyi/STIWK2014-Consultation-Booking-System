@@ -8,6 +8,10 @@ STUDENT = "STUDENT"
 LECTURER = "LECTURER"
 ADMIN = "ADMIN"
 
+# Consultation types (Modification 3)
+FACE_TO_FACE = "FACE_TO_FACE"
+ONLINE = "ONLINE"
+
 # Request statuses
 PENDING = "PENDING"
 APPROVED = "APPROVED"
@@ -54,7 +58,9 @@ class ConsultationSlot(db.Model):
     slot_date = db.Column(db.Date, nullable=False)
     start_time = db.Column(db.Time, nullable=False)
     end_time = db.Column(db.Time, nullable=False)
-    location = db.Column(db.String(120), nullable=False)
+    consultation_type = db.Column(db.String(20), nullable=False, default=FACE_TO_FACE)
+    location = db.Column(db.String(120))          # required for Face-to-Face
+    meeting_link = db.Column(db.String(255))      # optional, Online only
     is_booked = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
 
@@ -67,6 +73,10 @@ class ConsultationSlot(db.Model):
     @property
     def end_dt(self):
         return datetime.combine(self.slot_date, self.end_time)
+
+    @property
+    def type_label(self):
+        return "Face-to-Face" if self.consultation_type == FACE_TO_FACE else "Online"
 
 
 class ConsultationRequest(db.Model):
