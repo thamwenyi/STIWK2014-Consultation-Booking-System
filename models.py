@@ -26,6 +26,10 @@ ALLOWED_TRANSITIONS = {
 }
 
 
+# Statuses that hold a slot (Modification 2)
+ACTIVE_STATUSES = (PENDING, APPROVED)
+
+
 class User(db.Model):
     __tablename__ = "users"
     user_id = db.Column(db.Integer, primary_key=True)
@@ -72,6 +76,10 @@ class ConsultationRequest(db.Model):
     student_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), nullable=False)
     purpose = db.Column(db.String(255), nullable=False)
     status = db.Column(db.String(20), nullable=False, default=PENDING)
+    # Modification 2: equals slot_id while the request is Pending/Approved and
+    # NULL otherwise. UNIQUE means MySQL itself refuses a second active booking
+    # of the same slot (several NULLs are allowed in a UNIQUE column).
+    active_slot_id = db.Column(db.Integer, unique=True)
     reject_reason = db.Column(db.String(255))
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.now, onupdate=datetime.now)

@@ -1,8 +1,10 @@
 """Business logic. Routes call these functions; they hold the rules."""
 from datetime import datetime
 
+from sqlalchemy.exc import IntegrityError
+
 from extensions import db
-from models import (ALLOWED_TRANSITIONS, APPROVED, CANCELLED, COMPLETED, PENDING,
+from models import (ACTIVE_STATUSES, ALLOWED_TRANSITIONS, APPROVED, CANCELLED, COMPLETED, PENDING,
                     REJECTED, ConsultationRequest, ConsultationSlot, User)
 
 
@@ -87,20 +89,58 @@ def available_slots(lecturer_id=None, slot_date=None):
     return [s for s in slots if s.start_dt > datetime.now()]
 
 
+SLOT_TAKEN = "This consultation slot is no longer available."
+
+
+def student_has_conflict(student_id, slot):
+    """SCBS_03_06: the student already holds a Pending/Approved booking at that time."""
+    rows = (ConsultationRequest.query.join(ConsultationSlot)
+            .filter(ConsultationRequest.student_id == student_id,
+                    ConsultationRequest.status.in_(ACTIVE_STATUSES),
+                    ConsultationSlot.slot_date == slot.slot_date).all())
+    return any(slot.start_time < r.slot.end_time and slot.end_time > r.slot.start_time for r in rows)
+
+
 def book_slot(slot_id, student_id, purpose):
-    """SCBS_03_03 / 03_04: save a Pending request and mark the slot as booked."""
+    """Modification 2 - SCBS_03_04, 03_05, 03_06, 09_01, 09_02.
+
+    Three layers stop a double booking:
+      1. SELECT ... FOR UPDATE locks the slot row, so two students booking at
+         the same moment are handled one after the other.
+      2. After taking the lock we re-check is_booked (the page may be stale).
+      3. The UNIQUE column active_slot_id makes the database refuse a second
+         active request even if the code above were bypassed.
+    Everything happens in one transaction: on any error we roll back so no
+    half-saved data remains.
+    """
     purpose = (purpose or "").strip()
     if not purpose:
         raise ServiceError("Please enter the purpose of your consultation.")
-    slot = db.session.get(ConsultationSlot, slot_id)
-    if slot is None:
-        raise ServiceError("Slot not found.")
-    request_row = ConsultationRequest(slot_id=slot.slot_id, student_id=student_id,
-                                      purpose=purpose, status=PENDING)
-    slot.is_booked = True
-    db.session.add(request_row)
-    db.session.commit()
-    return request_row
+    try:
+        slot = (ConsultationSlot.query.filter_by(slot_id=slot_id)
+                .with_for_update().first())                       # layer 1
+        if slot is None:
+            raise ServiceError("Slot not found.")
+        if slot.is_booked or slot.start_dt <= datetime.now():     # layer 2
+            raise ServiceError(SLOT_TAKEN)
+        if student_has_conflict(student_id, slot):
+            raise ServiceError("You already have a consultation at this date and time.")
+        request_row = ConsultationRequest(slot_id=slot.slot_id, student_id=student_id,
+                                          purpose=purpose, status=PENDING,
+                                          active_slot_id=slot.slot_id)
+        slot.is_booked = True
+        db.session.add(request_row)
+        db.session.commit()
+        return request_row
+    except IntegrityError:                                        # layer 3
+        db.session.rollback()
+        raise ServiceError(SLOT_TAKEN)
+    except ServiceError:
+        db.session.rollback()
+        raise
+    except Exception:
+        db.session.rollback()
+        raise ServiceError("Something went wrong while saving your request. Please try again.")
 
 
 def change_status(req, new_status):
@@ -115,6 +155,7 @@ def change_status(req, new_status):
     req.status = new_status
     if new_status in (REJECTED, CANCELLED):
         req.slot.is_booked = False
+        req.active_slot_id = None      # Modification 2: free the unique "active booking" key
 
 
 def student_requests(student_id):

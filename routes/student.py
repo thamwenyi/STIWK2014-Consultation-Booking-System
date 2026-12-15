@@ -43,6 +43,9 @@ def request_slot(slot_id):
     if slot is None:
         flash("Slot not found.", "error")
         return redirect(url_for("student.slots"))
+    if request.method == "GET" and slot.is_booked:
+        flash(services.SLOT_TAKEN, "error")
+        return redirect(url_for("student.slots"))
     if request.method == "POST":
         try:
             services.book_slot(slot_id, g.user.user_id, request.form.get("purpose"))
@@ -50,6 +53,8 @@ def request_slot(slot_id):
             return redirect(url_for("student.my_requests"))
         except ServiceError as e:
             flash(str(e), "error")
+            if str(e) == services.SLOT_TAKEN:
+                return redirect(url_for("student.slots"))
     return render_template("student/request_form.html", slot=slot)
 
 
