@@ -176,13 +176,39 @@ def student_requests(student_id):
             .order_by(ConsultationRequest.created_at.desc()).all())
 
 
+def can_cancel(req):
+    """True while a Pending/Approved request has not reached its start time."""
+    return req.status in ACTIVE_STATUSES and req.slot.start_dt > datetime.now()
+
+
 def cancel_request(request_id, student_id):
-    """SCBS_04_03 / 04_04: cancel a request and release the slot."""
+    """SCBS_04_03, 04_04, 04_05, 09_02 - Modification 4 (improved cancellation).
+
+    Improvements over the first version:
+      * a clear message for every case that is refused (not yours, already
+        finished, already started) instead of one generic message;
+      * a started consultation can no longer be cancelled (SCBS_04_05);
+      * the request and the slot are updated together in ONE transaction and
+        rolled back on error, so the slot can never be left locked;
+      * the slot row is locked while it is released.
+    """
     req = db.session.get(ConsultationRequest, request_id)
     if req is None or req.student_id != student_id:
         raise ServiceError("Request not found.")
-    change_status(req, CANCELLED)
-    db.session.commit()
+    if req.status not in ACTIVE_STATUSES:
+        raise ServiceError(f"This request is already {req.status.lower()} and cannot be cancelled.")
+    if not can_cancel(req):
+        raise ServiceError("This consultation has already started, so it can no longer be cancelled.")
+    try:
+        ConsultationSlot.query.filter_by(slot_id=req.slot_id).with_for_update().first()
+        change_status(req, CANCELLED)      # sets Cancelled, frees the slot
+        db.session.commit()
+    except ServiceError:
+        db.session.rollback()
+        raise
+    except Exception:
+        db.session.rollback()
+        raise ServiceError("The request could not be cancelled. Please try again.")
     return req
 
 
