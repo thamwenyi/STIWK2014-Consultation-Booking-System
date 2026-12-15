@@ -4,8 +4,8 @@ from datetime import datetime
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
-from models import (ACTIVE_STATUSES, ALLOWED_TRANSITIONS, APPROVED, CANCELLED, COMPLETED, PENDING,
-                    REJECTED, ConsultationRequest, ConsultationSlot, User)
+from models import (ACTIVE_STATUSES, ALLOWED_TRANSITIONS, APPROVED, CANCELLED, COMPLETED,
+                    FACE_TO_FACE, ONLINE, PENDING, REJECTED, ConsultationRequest, ConsultationSlot, User)
 
 
 class ServiceError(Exception):
@@ -21,14 +21,27 @@ def parse_slot_form(form):
         end = datetime.strptime(form.get("end_time", ""), "%H:%M").time()
     except ValueError:
         raise ServiceError("Please enter a valid date, start time and end time.")
-    location = form.get("location", "").strip()
-    return {"slot_date": slot_date, "start_time": start, "end_time": end, "location": location}
+    ctype = form.get("consultation_type", FACE_TO_FACE)
+    if ctype not in (FACE_TO_FACE, ONLINE):
+        raise ServiceError("Please choose Face-to-Face or Online.")
+    # Modification 3: keep only the field that belongs to the chosen type
+    location = form.get("location", "").strip() if ctype == FACE_TO_FACE else None
+    meeting_link = form.get("meeting_link", "").strip() if ctype == ONLINE else None
+    return {"slot_date": slot_date, "start_time": start, "end_time": end,
+            "consultation_type": ctype, "location": location, "meeting_link": meeting_link or None}
+
+
+def check_meeting_link(link):
+    """Only http/https links are accepted (also keeps unsafe javascript: links out)."""
+    if link and not (link.startswith("https://") or link.startswith("http://")):
+        raise ServiceError("The meeting link must start with http:// or https://")
 
 
 def validate_slot(lecturer_id, data, exclude_slot_id=None):
     """SCBS_02_02, 02_04, 02_05."""
-    if not data["location"]:
-        raise ServiceError("Please enter the location (room or office).")
+    if data["consultation_type"] == FACE_TO_FACE and not data["location"]:
+        raise ServiceError("Please enter the location (room or office) for a Face-to-Face consultation.")
+    check_meeting_link(data["meeting_link"])
     if data["end_time"] <= data["start_time"]:
         raise ServiceError("The end time must be after the start time.")
     if datetime.combine(data["slot_date"], data["start_time"]) <= datetime.now():
@@ -221,3 +234,17 @@ def upcoming_for_lecturer(lecturer_id):
     """SCBS_05_07: approved consultations that have not started, in date/time order."""
     rows = lecturer_requests(lecturer_id, APPROVED)
     return [r for r in rows if r.slot.start_dt > datetime.now()]
+
+
+def update_meeting_link(request_id, lecturer_id, link):
+    """SCBS_05_06 / Modification 3: add or change the link of an Online consultation."""
+    req = _own_request(request_id, lecturer_id)
+    if req.slot.consultation_type != ONLINE:
+        raise ServiceError("Only Online consultations have a meeting link.")
+    if req.status != APPROVED:
+        raise ServiceError("The meeting link can only be updated for an Approved consultation.")
+    link = (link or "").strip()
+    check_meeting_link(link)
+    req.slot.meeting_link = link or None
+    db.session.commit()
+    return req

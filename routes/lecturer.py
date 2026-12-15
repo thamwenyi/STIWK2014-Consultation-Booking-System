@@ -117,3 +117,14 @@ def complete(request_id):
 @role_required(LECTURER)
 def upcoming():
     return render_template("lecturer/upcoming.html", requests=services.upcoming_for_lecturer(g.user.user_id))
+
+
+@lecturer_bp.route("/requests/<int:request_id>/link", methods=["POST"])
+@role_required(LECTURER)
+def update_link(request_id):
+    try:
+        services.update_meeting_link(request_id, g.user.user_id, request.form.get("meeting_link"))
+        flash("Meeting link updated.", "success")
+    except ServiceError as e:
+        flash(str(e), "error")
+    return redirect(url_for("lecturer.requests"))
