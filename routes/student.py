@@ -79,3 +79,11 @@ def cancel(request_id):
 @role_required(STUDENT)
 def history():
     return render_template("student/history.html", requests=services.history_for_student(g.user.user_id))
+
+
+@student_bp.route("/calendar")
+@role_required(STUDENT)
+def calendar():
+    week = services.week_start_of(request.args.get("week"))
+    return render_template("calendar.html", cal=services.student_calendar(g.user.user_id, week),
+                           endpoint="student.calendar")

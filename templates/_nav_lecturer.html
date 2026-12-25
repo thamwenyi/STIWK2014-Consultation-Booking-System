@@ -5,3 +5,4 @@
 <a href="{{ url_for('lecturer.upcoming') }}" class="{{ 'active' if ep == 'lecturer.upcoming' }}">Upcoming</a>
 <a href="{{ url_for('lecturer.history') }}" class="{{ 'active' if ep == 'lecturer.history' }}">History</a>
 <a href="{{ url_for('notifications.index') }}" class="{{ 'active' if ep == 'notifications.index' }}">Notifications{% if unread_count %} ({{ unread_count }}){% endif %}</a>
+<a href="{{ url_for('lecturer.calendar') }}" class="{{ 'active' if ep == 'lecturer.calendar' }}">Calendar</a>
