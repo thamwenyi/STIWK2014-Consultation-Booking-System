@@ -15,7 +15,7 @@ student_bp = Blueprint("student", __name__)
 @student_bp.route("/dashboard")
 @role_required(STUDENT)
 def dashboard():
-    return render_template("student/dashboard.html")
+    return render_template("student/dashboard.html", d=services.student_dashboard(g.user.user_id))
 
 
 @student_bp.route("/slots")
@@ -73,3 +73,9 @@ def cancel(request_id):
     except ServiceError as e:
         flash(str(e), "error")
     return redirect(url_for("student.my_requests"))
+
+
+@student_bp.route("/history")
+@role_required(STUDENT)
+def history():
+    return render_template("student/history.html", requests=services.history_for_student(g.user.user_id))

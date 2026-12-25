@@ -96,3 +96,16 @@ class ConsultationRequest(db.Model):
 
     slot = db.relationship("ConsultationSlot", backref="requests")
     student = db.relationship("User", foreign_keys=[student_id])
+
+
+class Notification(db.Model):
+    """In-app notification (SCBS_06_04)."""
+    __tablename__ = "notifications"
+    notification_id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), nullable=False)
+    request_id = db.Column(db.Integer, db.ForeignKey("consultation_requests.request_id"))
+    message = db.Column(db.String(255), nullable=False)
+    is_read = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+    request = db.relationship("ConsultationRequest")
