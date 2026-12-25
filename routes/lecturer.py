@@ -12,7 +12,7 @@ lecturer_bp = Blueprint("lecturer", __name__)
 @lecturer_bp.route("/dashboard")
 @role_required(LECTURER)
 def dashboard():
-    return render_template("lecturer/dashboard.html")
+    return render_template("lecturer/dashboard.html", d=services.lecturer_dashboard(g.user.user_id))
 
 
 # --------------------------------------------------------------- slots ----
@@ -128,3 +128,9 @@ def update_link(request_id):
     except ServiceError as e:
         flash(str(e), "error")
     return redirect(url_for("lecturer.requests"))
+
+
+@lecturer_bp.route("/history")
+@role_required(LECTURER)
+def history():
+    return render_template("lecturer/history.html", requests=services.history_for_lecturer(g.user.user_id))

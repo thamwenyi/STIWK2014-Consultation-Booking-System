@@ -3,9 +3,10 @@ from datetime import datetime
 
 from sqlalchemy.exc import IntegrityError
 
+import notifications
 from extensions import db
 from models import (ACTIVE_STATUSES, ALLOWED_TRANSITIONS, APPROVED, CANCELLED, COMPLETED,
-                    FACE_TO_FACE, ONLINE, PENDING, REJECTED, ConsultationRequest, ConsultationSlot, User)
+                    FACE_TO_FACE, ONLINE, PENDING, REJECTED, ConsultationRequest, ConsultationSlot, Notification, User)
 
 
 class ServiceError(Exception):
@@ -143,6 +144,8 @@ def book_slot(slot_id, student_id, purpose):
                                           active_slot_id=slot.slot_id)
         slot.is_booked = True
         db.session.add(request_row)
+        db.session.flush()
+        notifications.notify_lecturer_new_request(request_row)
         db.session.commit()
         return request_row
     except IntegrityError:                                        # layer 3
@@ -202,6 +205,7 @@ def cancel_request(request_id, student_id):
     try:
         ConsultationSlot.query.filter_by(slot_id=req.slot_id).with_for_update().first()
         change_status(req, CANCELLED)      # sets Cancelled, frees the slot
+        notifications.notify_lecturer_cancelled(req)
         db.session.commit()
     except ServiceError:
         db.session.rollback()
@@ -233,7 +237,9 @@ def approve_request(request_id, lecturer_id):
     """SCBS_05_02"""
     req = _own_request(request_id, lecturer_id)
     change_status(req, APPROVED)
+    notifications.notify_student_of_status(req)
     db.session.commit()
+    notifications.email_student_of_status(req)
     return req
 
 
@@ -242,7 +248,9 @@ def reject_request(request_id, lecturer_id, reason=None):
     req = _own_request(request_id, lecturer_id)
     change_status(req, REJECTED)
     req.reject_reason = (reason or "").strip() or None
+    notifications.notify_student_of_status(req)
     db.session.commit()
+    notifications.email_student_of_status(req)
     return req
 
 
@@ -252,7 +260,9 @@ def complete_request(request_id, lecturer_id):
     if req.status == APPROVED and req.slot.start_dt > datetime.now():
         raise ServiceError("You can only complete a consultation after its start time.")
     change_status(req, COMPLETED)
+    notifications.notify_student_of_status(req)
     db.session.commit()
+    notifications.email_student_of_status(req)
     return req
 
 
@@ -274,3 +284,63 @@ def update_meeting_link(request_id, lecturer_id, link):
     req.slot.meeting_link = link or None
     db.session.commit()
     return req
+
+
+# ------------------------------------------- dashboards & history (06_*) ----
+def student_dashboard(student_id):
+    """SCBS_06_01 for students."""
+    mine = student_requests(student_id)
+    now = datetime.now()
+    upcoming = sorted((r for r in mine if r.status in ACTIVE_STATUSES and r.slot.start_dt > now),
+                      key=lambda r: r.slot.start_dt)
+    return {
+        "pending": sum(r.status == PENDING for r in mine),
+        "approved": sum(r.status == APPROVED and r.slot.start_dt > now for r in mine),
+        "completed": sum(r.status == COMPLETED for r in mine),
+        "next": upcoming[0] if upcoming else None,
+        "upcoming": upcoming[:5],
+        "notifications": notifications_for(student_id, limit=4),
+    }
+
+
+def lecturer_dashboard(lecturer_id):
+    """SCBS_06_01 for lecturers."""
+    rows = lecturer_requests(lecturer_id)
+    upcoming = upcoming_for_lecturer(lecturer_id)
+    open_slots = [s for s in ConsultationSlot.query.filter_by(lecturer_id=lecturer_id, is_booked=False)
+                  if s.start_dt > datetime.now()]
+    return {
+        "pending": sum(r.status == PENDING for r in rows),
+        "upcoming_count": len(upcoming),
+        "open_slots": len(open_slots),
+        "completed": sum(r.status == COMPLETED for r in rows),
+        "upcoming": upcoming[:5],
+        "notifications": notifications_for(lecturer_id, limit=4),
+    }
+
+
+HISTORY_STATUSES = (COMPLETED, REJECTED, CANCELLED)
+
+
+def history_for_student(student_id):
+    """SCBS_06_02"""
+    return [r for r in student_requests(student_id) if r.status in HISTORY_STATUSES]
+
+
+def history_for_lecturer(lecturer_id):
+    return [r for r in lecturer_requests(lecturer_id) if r.status in HISTORY_STATUSES][::-1]
+
+
+def notifications_for(user_id, limit=None):
+    query = Notification.query.filter_by(user_id=user_id).order_by(Notification.created_at.desc(),
+                                                                  Notification.notification_id.desc())
+    return query.limit(limit).all() if limit else query.all()
+
+
+def unread_count(user_id):
+    return Notification.query.filter_by(user_id=user_id, is_read=False).count()
+
+
+def mark_all_read(user_id):
+    Notification.query.filter_by(user_id=user_id, is_read=False).update({"is_read": True})
+    db.session.commit()

@@ -27,7 +27,7 @@
   <div class="main">
     <div class="topbar">
       <span>{{ current_user.role|capitalize }} workspace</span>
-      {% block topbar_right %}{% endblock %}
+      {% if current_user.role != 'ADMIN' %}<a class="bell" href="{{ url_for('notifications.index') }}" title="Notifications">🔔{% if unread_count %}<span class="count">{{ unread_count }}</span>{% endif %}</a>{% endif %}
     </div>
     <div class="content">
       {% with messages = get_flashed_messages(with_categories=true) %}

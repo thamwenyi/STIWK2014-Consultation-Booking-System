@@ -6,7 +6,7 @@ from datetime import timedelta
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me")
     SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", "mysql+pymysql://root:password@localhost/mentormeet"
+        "DATABASE_URL", "mysql+pymysql://root:Twy_050324@localhost/mentormeet"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     # SCBS_07_03: a session expires after 30 minutes of inactivity.

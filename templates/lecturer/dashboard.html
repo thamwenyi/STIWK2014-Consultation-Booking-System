@@ -1,5 +1,26 @@
 {% extends 'base.html' %}{% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1>Lecturer Dashboard</h1><p class="sub">Welcome, {{ current_user.name }}.</p>
-<div class="card"><p>Lecturer features are coming in the next commits.</p></div>
+<h1>Lecturer Dashboard</h1><p class="sub">Your consultation overview</p>
+<div class="grid cols4">
+  <div class="card stat"><div class="label">Pending requests</div><div class="value">{{ d.pending }}</div></div>
+  <div class="card stat green"><div class="label">Upcoming approved</div><div class="value">{{ d.upcoming_count }}</div></div>
+  <div class="card stat purple"><div class="label">Open slots</div><div class="value">{{ d.open_slots }}</div></div>
+  <div class="card stat amber"><div class="label">Completed</div><div class="value">{{ d.completed }}</div></div>
+</div>
+<div class="grid cols2">
+  <div class="card"><h2>Upcoming consultations</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Date / Time</th><th>Student</th><th>Type</th></tr>
+      {% for r in d.upcoming %}<tr>
+        <td>{{ r.slot.slot_date.strftime('%d %b') }}, {{ r.slot.start_time.strftime('%H:%M') }}-{{ r.slot.end_time.strftime('%H:%M') }}</td>
+        <td>{{ r.student.name }}</td>
+        <td><span class="badge b-{{ r.slot.consultation_type }}">{{ r.slot.type_label }}</span></td></tr>
+      {% else %}<tr><td colspan="3" class="muted">No upcoming consultations.</td></tr>{% endfor %}
+    </table></div></div>
+  <div class="card"><h2>Notifications</h2>{% set items = d.notifications %}{% include '_notif_list.html' %}</div>
+</div>
+<div class="actions">
+  <a class="btn" href="{{ url_for('lecturer.create_slot') }}">+ Create slot</a>
+  <a class="btn ghost" href="{{ url_for('lecturer.requests', status='PENDING') }}">Review pending requests</a>
+</div>
 {% endblock %}

@@ -5,6 +5,7 @@ from datetime import datetime
 
 from flask import Flask, g, redirect, render_template, session, url_for
 
+import services
 from auth_utils import home_endpoint
 from config import Config
 from extensions import db
@@ -21,9 +22,11 @@ def create_app(test_config=None):
     from routes.admin import admin_bp
     from routes.auth import auth_bp
     from routes.lecturer import lecturer_bp
+    from routes.notifications import notifications_bp
     from routes.student import student_bp
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(notifications_bp)
     app.register_blueprint(student_bp, url_prefix="/student")
     app.register_blueprint(lecturer_bp, url_prefix="/lecturer")
     app.register_blueprint(admin_bp, url_prefix="/admin")
@@ -41,7 +44,8 @@ def create_app(test_config=None):
 
     @app.context_processor
     def inject_globals():
-        return {"current_user": g.user, "now": datetime.now()}
+        unread = services.unread_count(g.user.user_id) if g.user and g.user.role != "ADMIN" else 0
+        return {"current_user": g.user, "now": datetime.now(), "unread_count": unread}
 
     @app.route("/")
     def index():

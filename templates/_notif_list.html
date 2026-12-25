@@ -1,0 +1,5 @@
+{% for n in items %}
+<div class="notif {{ 'APPROVED' if 'approved' in n.message or 'completed' in n.message else ('REJECTED' if 'rejected' in n.message or 'cancelled' in n.message else 'other') }} {{ 'unread' if not n.is_read }}">
+  {{ n.message }} <span class="muted small">· {{ n.created_at.strftime('%d %b %H:%M') }}</span>
+</div>
+{% else %}<p class="muted">No notifications yet.</p>{% endfor %}
