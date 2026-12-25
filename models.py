@@ -91,6 +91,7 @@ class ConsultationRequest(db.Model):
     # of the same slot (several NULLs are allowed in a UNIQUE column).
     active_slot_id = db.Column(db.Integer, unique=True)
     reject_reason = db.Column(db.String(255))
+    lecturer_notes = db.Column(db.String(500))    # SCBS_06_03: private notes after Completed
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.now, onupdate=datetime.now)
 

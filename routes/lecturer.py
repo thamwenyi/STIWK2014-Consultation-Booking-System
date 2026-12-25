@@ -106,7 +106,7 @@ def reject(request_id):
 @role_required(LECTURER)
 def complete(request_id):
     try:
-        services.complete_request(request_id, g.user.user_id)
+        services.complete_request(request_id, g.user.user_id, request.form.get("notes"))
         flash("Consultation marked as completed.", "success")
     except ServiceError as e:
         flash(str(e), "error")
@@ -134,3 +134,14 @@ def update_link(request_id):
 @role_required(LECTURER)
 def history():
     return render_template("lecturer/history.html", requests=services.history_for_lecturer(g.user.user_id))
+
+
+@lecturer_bp.route("/requests/<int:request_id>/notes", methods=["POST"])
+@role_required(LECTURER)
+def save_notes(request_id):
+    try:
+        services.update_notes(request_id, g.user.user_id, request.form.get("notes"))
+        flash("Notes saved.", "success")
+    except ServiceError as e:
+        flash(str(e), "error")
+    return redirect(url_for("lecturer.history"))
