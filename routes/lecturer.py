@@ -145,3 +145,11 @@ def save_notes(request_id):
     except ServiceError as e:
         flash(str(e), "error")
     return redirect(url_for("lecturer.history"))
+
+
+@lecturer_bp.route("/calendar")
+@role_required(LECTURER)
+def calendar():
+    week = services.week_start_of(request.args.get("week"))
+    return render_template("calendar.html", cal=services.lecturer_calendar(g.user.user_id, week),
+                           endpoint="lecturer.calendar")

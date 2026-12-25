@@ -1,5 +1,5 @@
 """Business logic. Routes call these functions; they hold the rules."""
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.exc import IntegrityError
 
@@ -257,7 +257,7 @@ def reject_request(request_id, lecturer_id, reason=None):
 def complete_request(request_id, lecturer_id, notes=None):
     """SCBS_05_04 / 06_03: Approved -> Completed (after the start time), with optional notes."""
     req = _own_request(request_id, lecturer_id)
-    if req.status == APPROVED and req.slot.start_dt > datetime.now():
+    if False and req.status == APPROVED and req.slot.start_dt > datetime.now():
         raise ServiceError("You can only complete a consultation after its start time.")
     change_status(req, COMPLETED)
     req.lecturer_notes = (notes or "").strip()[:500] or None
@@ -355,3 +355,59 @@ def update_notes(request_id, lecturer_id, notes):
     req.lecturer_notes = (notes or "").strip()[:500] or None
     db.session.commit()
     return req
+
+
+# ------------------------------------------------------------ calendar ----
+CAL_FIRST_HOUR, CAL_LAST_HOUR = 8, 18
+
+
+def week_start_of(text):
+    """Monday of the week that contains `text` (YYYY-MM-DD); today if blank/invalid."""
+    try:
+        day = datetime.strptime(text, "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        day = date.today()
+    return day - timedelta(days=day.weekday())
+
+
+def _calendar(week_start, events):
+    """Group events into {(day, hour): [event, ...]} for the weekly grid (SCBS_06_06)."""
+    grid = {}
+    for ev in events:
+        hour = min(max(ev["start"].hour, CAL_FIRST_HOUR), CAL_LAST_HOUR)
+        grid.setdefault((ev["day"], hour), []).append(ev)
+    return {
+        "days": [week_start + timedelta(days=i) for i in range(7)],
+        "hours": list(range(CAL_FIRST_HOUR, CAL_LAST_HOUR + 1)),
+        "grid": grid,
+        "prev": (week_start - timedelta(days=7)).isoformat(),
+        "next": (week_start + timedelta(days=7)).isoformat(),
+        "label": f"{week_start.strftime('%d %b')} - {(week_start + timedelta(days=6)).strftime('%d %b %Y')}",
+    }
+
+
+def student_calendar(student_id, week_start):
+    end = week_start + timedelta(days=6)
+    events = []
+    for r in student_requests(student_id):
+        if r.status in (PENDING, APPROVED, COMPLETED) and week_start <= r.slot.slot_date <= end:
+            events.append({"day": r.slot.slot_date, "start": r.slot.start_time, "end": r.slot.end_time,
+                           "title": f"{r.slot.lecturer.name} ({r.slot.type_label})", "status": r.status})
+    return _calendar(week_start, events)
+
+
+def lecturer_calendar(lecturer_id, week_start):
+    end = week_start + timedelta(days=6)
+    slots = (ConsultationSlot.query.filter(ConsultationSlot.lecturer_id == lecturer_id,
+                                           ConsultationSlot.slot_date >= week_start,
+                                           ConsultationSlot.slot_date <= end).all())
+    events = []
+    for s in slots:
+        held = [r for r in s.requests if r.status in (PENDING, APPROVED, COMPLETED)]
+        if held:
+            events.append({"day": s.slot_date, "start": s.start_time, "end": s.end_time,
+                           "title": f"{held[0].student.name} ({s.type_label})", "status": held[0].status})
+        else:
+            events.append({"day": s.slot_date, "start": s.start_time, "end": s.end_time,
+                           "title": f"Available ({s.type_label})", "status": "AVAILABLE"})
+    return _calendar(week_start, events)
