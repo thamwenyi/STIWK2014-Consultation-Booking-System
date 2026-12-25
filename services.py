@@ -254,12 +254,13 @@ def reject_request(request_id, lecturer_id, reason=None):
     return req
 
 
-def complete_request(request_id, lecturer_id):
-    """SCBS_05_04: Approved -> Completed, only after the start time has passed."""
+def complete_request(request_id, lecturer_id, notes=None):
+    """SCBS_05_04 / 06_03: Approved -> Completed (after the start time), with optional notes."""
     req = _own_request(request_id, lecturer_id)
     if req.status == APPROVED and req.slot.start_dt > datetime.now():
         raise ServiceError("You can only complete a consultation after its start time.")
     change_status(req, COMPLETED)
+    req.lecturer_notes = (notes or "").strip()[:500] or None
     notifications.notify_student_of_status(req)
     db.session.commit()
     notifications.email_student_of_status(req)
@@ -344,3 +345,13 @@ def unread_count(user_id):
 def mark_all_read(user_id):
     Notification.query.filter_by(user_id=user_id, is_read=False).update({"is_read": True})
     db.session.commit()
+
+
+def update_notes(request_id, lecturer_id, notes):
+    """SCBS_06_03: add or edit notes of a Completed consultation."""
+    req = _own_request(request_id, lecturer_id)
+    if req.status != COMPLETED:
+        raise ServiceError("Notes can only be added to a Completed consultation.")
+    req.lecturer_notes = (notes or "").strip()[:500] or None
+    db.session.commit()
+    return req

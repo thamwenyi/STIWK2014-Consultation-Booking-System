@@ -33,6 +33,7 @@
       </div>
       {% elif r.status == 'APPROVED' %}
       <form class="inline" method="post" action="{{ url_for('lecturer.complete', request_id=r.request_id) }}">
+        <input name="notes" placeholder="Notes (optional)" maxlength="500" style="width:150px;padding:6px 8px" {{ 'disabled' if r.slot.start_dt > now }}>
         <button class="btn sm" type="submit" {{ 'disabled' if r.slot.start_dt > now }} title="{{ 'Available after the consultation starts' if r.slot.start_dt > now }}">Mark completed</button>
       </form>{% endif %}
     </td>
