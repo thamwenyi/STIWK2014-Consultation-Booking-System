@@ -1,0 +1,28 @@
+HTML
+{% extends 'base.html' %}{% block title %}Calendar{% endblock %}
+{% block content %}
+<h1>Weekly calendar</h1><p class="sub">{{ cal.label }}</p>
+<div class="actions" style="margin-bottom:14px">
+  <a class="btn ghost" href="{{ url_for(endpoint, week=cal.prev) }}">← Previous week</a>
+  <a class="btn ghost" href="{{ url_for(endpoint) }}">This week</a>
+  <a class="btn ghost" href="{{ url_for(endpoint, week=cal.next) }}">Next week →</a>
+</div>
+<div class="cal">
+  <div class="h"></div>
+  {% for d in cal.days %}<div class="h">{{ d.strftime('%a %d %b') }}</div>{% endfor %}
+  {% for hour in cal.hours %}
+    <div class="t">{{ '%02d:00'|format(hour) }}</div>
+    {% for d in cal.days %}
+      <div class="c {{ 'today' if d == now.date() }}">
+        {% for ev in cal.grid.get((d, hour), []) %}
+          <span class="ev {{ ev.status }}" title="{{ ev.status|capitalize }}">{{ ev.start.strftime('%H:%M') }}-{{ ev.end.strftime('%H:%M') }}<br>{{ ev.title }}</span>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  {% endfor %}
+</div>
+<p class="muted small" style="margin-top:12px">
+  <span class="badge b-APPROVED">Approved</span> <span class="badge b-PENDING">Pending</span>
+  <span class="badge b-COMPLETED">Completed</span>{% if current_user.role == 'LECTURER' %} <span class="badge" style="background:#e2e8f0">Available</span>{% endif %}
+</p>
+{% endblock %}

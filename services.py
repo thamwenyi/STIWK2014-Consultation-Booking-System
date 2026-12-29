@@ -257,7 +257,7 @@ def reject_request(request_id, lecturer_id, reason=None):
 def complete_request(request_id, lecturer_id, notes=None):
     """SCBS_05_04 / 06_03: Approved -> Completed (after the start time), with optional notes."""
     req = _own_request(request_id, lecturer_id)
-    if False and req.status == APPROVED and req.slot.start_dt > datetime.now():
+    if req.status == APPROVED and req.slot.start_dt > datetime.now():
         raise ServiceError("You can only complete a consultation after its start time.")
     change_status(req, COMPLETED)
     req.lecturer_notes = (notes or "").strip()[:500] or None
